@@ -69,7 +69,7 @@ Além da linha de comando, há uma janela feita com `tkinter`, que já vem com o
 python gui.py
 ```
 
-Na janela, marque **Usar as pastas temporárias do sistema** ou escolha uma pasta com o botão **Escolher...**, defina os dias e clique em **Simular (seguro)**. O botão **Apagar de verdade** só executa a limpeza depois de uma confirmação com aviso. A interface usa as mesmas regras de segurança e o mesmo log da linha de comando.
+Na janela, marque **Usar as pastas temporárias do sistema** ou escolha uma pasta com o botão **Escolher...**, defina os dias e clique em **Executar**. Sem marcar a caixa **Apagar efetivamente (--aplicar)**, a execução só simula. Marcando-a, a janela mostra o mesmo comando da linha de comando (com `--aplicar`) e pede confirmação antes de apagar. A interface usa as mesmas regras de segurança e o mesmo log da linha de comando.
 
 ## Como testar
 

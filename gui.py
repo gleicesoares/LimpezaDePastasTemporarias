@@ -43,7 +43,9 @@ class Aplicativo(tk.Tk):  # janela principal da interface
         self.usar_sistema = tk.BooleanVar(value=True)  # guarda se a limpeza usa as pastas do sistema
         self.caminho = tk.StringVar()  # guarda a pasta escolhida pelo usuário
         self.dias = tk.StringVar(value="7")  # guarda o número de dias, como texto
-        self.status = tk.StringVar(value="Pronto. Use Simular antes de apagar.")  # mensagem da barra de status
+        self.aplicar = tk.BooleanVar(value=False)  # equivale à opção --aplicar: desmarcada = só simula
+        self.comando = tk.StringVar()  # texto com o comando de linha equivalente ao que está na tela
+        self.status = tk.StringVar(value="Pronto. Sem marcar a opção, nada é apagado.")  # mensagem da barra de status
         self.em_execucao = False  # impede duas limpezas ao mesmo tempo
         self._resultado = None  # recebe (texto, código) da thread de trabalho
 
@@ -66,19 +68,35 @@ class Aplicativo(tk.Tk):  # janela principal da interface
 
         barra_botoes = ttk.Frame(quadro)  # agrupa os dois botões de ação
         barra_botoes.grid(row=3, column=0, columnspan=3, sticky="w", pady=8)  # ocupa a largura toda
-        self.botao_simular = ttk.Button(barra_botoes, text="Simular (seguro)", command=lambda: self._iniciar(False))  # simulação, nunca apaga
-        self.botao_simular.pack(side="left", padx=(0, 8))  # botão à esquerda
-        self.botao_apagar = ttk.Button(barra_botoes, text="Apagar de verdade", command=lambda: self._iniciar(True))  # limpeza real, pede confirmação
-        self.botao_apagar.pack(side="left")  # botão ao lado do simular
+        ttk.Checkbutton(  # caixa equivalente à opção --aplicar
+            barra_botoes, text="Apagar efetivamente (--aplicar)",  # texto da caixa
+            variable=self.aplicar,  # liga à variável que guarda a escolha
+        ).pack(side="left", padx=(0, 12))  # fica à esquerda do botão
+        self.botao_executar = ttk.Button(barra_botoes, text="Executar", command=self._iniciar)  # executa a simulação ou a limpeza real
+        self.botao_executar.pack(side="left")  # botão ao lado da caixa
 
         self.saida = scrolledtext.ScrolledText(quadro, height=15, wrap="word", state="disabled")  # área com rolagem para o relatório
         self.saida.grid(row=4, column=0, columnspan=3, sticky="nsew", pady=(4, 8))  # ocupa o espaço restante
         quadro.columnconfigure(1, weight=1)  # a coluna do campo de pasta cresce com a janela
         quadro.rowconfigure(4, weight=1)  # a área do relatório cresce com a janela
 
-        ttk.Label(quadro, textvariable=self.status, foreground="gray").grid(row=5, column=0, columnspan=3, sticky="w")  # barra de status
+        ttk.Label(quadro, textvariable=self.comando, foreground="gray").grid(row=5, column=0, columnspan=3, sticky="w")  # comando de linha equivalente
+        ttk.Label(quadro, textvariable=self.status, foreground="gray").grid(row=6, column=0, columnspan=3, sticky="w")  # barra de status
 
+        self.dias.trace_add("write", lambda *args: self._atualizar_comando())  # atualiza o comando ao mudar os dias
+        self.caminho.trace_add("write", lambda *args: self._atualizar_comando())  # atualiza o comando ao mudar a pasta
+        self.aplicar.trace_add("write", lambda *args: self._atualizar_comando())  # atualiza o comando ao marcar ou desmarcar
+        self.usar_sistema.trace_add("write", lambda *args: self._atualizar_comando())  # atualiza o comando ao trocar a origem das pastas
         self._atualizar_campos()  # ajusta o estado inicial dos campos
+        self._atualizar_comando()  # mostra o comando inicial
+
+    def _atualizar_comando(self):  # monta o comando de linha equivalente ao que está marcado na tela
+        comando = f"python main.py --dias {self.dias.get()}"  # começa com a quantidade de dias
+        if not self.usar_sistema.get():  # se a pasta própria estiver selecionada
+            comando += f' --raiz "{self.caminho.get()}"'  # acrescenta a opção --raiz
+        if self.aplicar.get():  # se "Apagar efetivamente" estiver marcado
+            comando += " --aplicar"  # acrescenta a opção --aplicar
+        self.comando.set(f"Comando equivalente: {comando}")  # mostra o texto na tela
 
     def _atualizar_campos(self):  # ativa ou desativa o campo de pasta conforme a caixa de marcação
         estado = "disabled" if self.usar_sistema.get() else "normal"  # estado que os campos devem ter
@@ -90,9 +108,10 @@ class Aplicativo(tk.Tk):  # janela principal da interface
         if pasta:  # só atualiza se o usuário escolheu algo
             self.caminho.set(pasta)  # mostra o caminho escolhido no campo
 
-    def _iniciar(self, aplicar):  # valida os dados e começa a análise ou a limpeza
+    def _iniciar(self):  # valida os dados e começa a simulação ou a limpeza real, conforme a caixa --aplicar
         if self.em_execucao:  # já existe uma execução em andamento
             return  # ignora o clique
+        aplicar = self.aplicar.get()  # lê a caixa "Apagar efetivamente (--aplicar)"
         try:  # tenta converter o número de dias
             dias = int(self.dias.get())  # transforma o texto em inteiro
         except ValueError:  # o texto não é um número inteiro
@@ -157,9 +176,8 @@ class Aplicativo(tk.Tk):  # janela principal da interface
         self.saida.insert("end", texto)  # escreve o novo relatório
         self.saida.configure(state="disabled")  # volta para somente leitura
 
-    def _definir_botoes(self, estado):  # ativa ou desativa os dois botões de ação ao mesmo tempo
-        self.botao_simular.configure(state=estado)  # aplica ao botão de simulação
-        self.botao_apagar.configure(state=estado)  # aplica ao botão de limpeza real
+    def _definir_botoes(self, estado):  # ativa ou desativa o botão Executar durante a execução
+        self.botao_executar.configure(state=estado)  # aplica ao botão Executar
 
 
 if __name__ == "__main__":  # executa a janela somente quando o arquivo é rodado diretamente
